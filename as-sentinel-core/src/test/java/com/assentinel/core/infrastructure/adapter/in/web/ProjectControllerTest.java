@@ -4,7 +4,9 @@ import com.assentinel.core.application.port.in.ProjectUseCase;
 import com.assentinel.core.application.port.in.RunProjectAuditUseCase;
 import com.assentinel.core.application.port.in.RepositorySourceUseCase;
 import com.assentinel.core.application.port.in.ScanConfigUseCase;
+import com.assentinel.core.application.port.in.SynchronizeRepositorySourceUseCase;
 import com.assentinel.core.application.exception.ProjectNotFoundException;
+import com.assentinel.core.application.exception.RepositorySynchronizationException;
 import com.assentinel.core.domain.model.RepositorySource;
 import com.assentinel.core.domain.model.RepositorySourceStatus;
 import com.assentinel.core.domain.model.ScanConfig;
@@ -49,6 +51,9 @@ class ProjectControllerTest {
 
     @MockitoBean
     private ScanConfigUseCase scanConfigUseCase;
+
+    @MockitoBean
+    private SynchronizeRepositorySourceUseCase synchronizeRepositorySourceUseCase;
 
     @Test
     void createsProject() throws Exception {
@@ -255,5 +260,38 @@ class ProjectControllerTest {
                 .andExpect(jsonPath("$.projectId").value(projectId.toString()))
                 .andExpect(jsonPath("$.report.directoryPath")
                         .value("/workspace/as-sentinel"));
+    }
+
+    @Test
+    void synchronizesRepositorySourceForProject() throws Exception {
+        UUID projectId = UUID.randomUUID();
+        RepositorySource source = new RepositorySource(
+                UUID.randomUUID(),
+                projectId,
+                "https://github.com/example/as-sentinel",
+                "main",
+                "/workspace/repositories/" + projectId,
+                RepositorySourceStatus.CLONED,
+                Instant.now());
+        given(synchronizeRepositorySourceUseCase.synchronize(projectId)).willReturn(source);
+
+        mockMvc.perform(post("/api/v1/projects/{id}/repository-source/sync", projectId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CLONED"))
+                .andExpect(jsonPath("$.localDirectory")
+                        .value("/workspace/repositories/" + projectId));
+    }
+
+    @Test
+    void returnsBadGatewayWhenRepositorySynchronizationFails() throws Exception {
+        UUID projectId = UUID.randomUUID();
+        given(synchronizeRepositorySourceUseCase.synchronize(projectId))
+                .willThrow(new RepositorySynchronizationException(
+                        projectId,
+                        new IllegalStateException("Git is unavailable")));
+
+        mockMvc.perform(post("/api/v1/projects/{id}/repository-source/sync", projectId))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.error").exists());
     }
 }

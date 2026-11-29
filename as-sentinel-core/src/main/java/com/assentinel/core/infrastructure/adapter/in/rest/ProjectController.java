@@ -4,6 +4,7 @@ import com.assentinel.core.application.port.in.ProjectUseCase;
 import com.assentinel.core.application.port.in.RunProjectAuditUseCase;
 import com.assentinel.core.application.port.in.RepositorySourceUseCase;
 import com.assentinel.core.application.port.in.ScanConfigUseCase;
+import com.assentinel.core.application.port.in.SynchronizeRepositorySourceUseCase;
 import com.assentinel.core.domain.model.AuditRequest;
 import com.assentinel.core.domain.model.AuditRun;
 import com.assentinel.core.domain.model.Project;
@@ -38,17 +39,20 @@ public class ProjectController {
     private final RunProjectAuditUseCase runProjectAuditUseCase;
     private final RepositorySourceUseCase repositorySourceUseCase;
     private final ScanConfigUseCase scanConfigUseCase;
+    private final SynchronizeRepositorySourceUseCase synchronizeRepositorySourceUseCase;
 
     public ProjectController(
         ProjectUseCase projectUseCase,
         RunProjectAuditUseCase runProjectAuditUseCase,
         RepositorySourceUseCase repositorySourceUseCase,
-        ScanConfigUseCase scanConfigUseCase
+        ScanConfigUseCase scanConfigUseCase,
+        SynchronizeRepositorySourceUseCase synchronizeRepositorySourceUseCase
     ) {
         this.projectUseCase = projectUseCase;
         this.runProjectAuditUseCase = runProjectAuditUseCase;
         this.repositorySourceUseCase = repositorySourceUseCase;
         this.scanConfigUseCase = scanConfigUseCase;
+        this.synchronizeRepositorySourceUseCase = synchronizeRepositorySourceUseCase;
     }
 
     @PostMapping
@@ -135,6 +139,11 @@ public class ProjectController {
     public ResponseEntity<Void> deleteRepositorySource(@PathVariable UUID id) {
         repositorySourceUseCase.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/repository-source/sync")
+    public RepositorySource synchronizeRepositorySource(@PathVariable UUID id) {
+        return synchronizeRepositorySourceUseCase.synchronize(id);
     }
 
     @PutMapping("/{id}/scan-config")

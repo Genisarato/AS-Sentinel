@@ -66,6 +66,7 @@ services:
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgrespassword
       AS_SENTINEL_AI_BASE_URL: http://ai:8000
+      AS_SENTINEL_REPOSITORY_WORKSPACE_ROOT: /workspace/repositories
     depends_on:
       postgres:
         condition: service_healthy

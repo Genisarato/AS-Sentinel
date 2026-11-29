@@ -20,3 +20,7 @@ spring:
 as-sentinel:
   ai:
     base-url: http://localhost:8000
+  repository:
+    workspace-root: ${AS_SENTINEL_REPOSITORY_WORKSPACE_ROOT:/workspace/repositories}
+    allowed-hosts: ${AS_SENTINEL_REPOSITORY_ALLOWED_HOSTS:github.com,gitlab.com,bitbucket.org}
+    command-timeout: ${AS_SENTINEL_GIT_COMMAND_TIMEOUT:PT2M}

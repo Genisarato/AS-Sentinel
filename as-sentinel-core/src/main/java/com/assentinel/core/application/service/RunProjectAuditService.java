@@ -2,6 +2,7 @@ package com.assentinel.core.application.service;
 
 import com.assentinel.core.application.exception.ProjectNotFoundException;
 import com.assentinel.core.application.port.in.RunProjectAuditUseCase;
+import com.assentinel.core.application.port.in.SynchronizeRepositorySourceUseCase;
 import com.assentinel.core.domain.model.AuditReport;
 import com.assentinel.core.domain.model.AuditRequest;
 import com.assentinel.core.domain.model.AuditRun;
@@ -17,8 +18,6 @@ import com.assentinel.core.application.exception.AuditRunNotFoundException;
 import com.assentinel.core.application.exception.RepositoryScanConfigurationException;
 import com.assentinel.core.domain.model.RepositorySource;
 import com.assentinel.core.domain.model.ScanConfig;
-import com.assentinel.core.domain.model.RepositorySourceStatus;
-import com.assentinel.core.domain.port.out.RepositorySourceRepositoryPort;
 import com.assentinel.core.domain.port.out.ScanConfigRepositoryPort;
 
 @Service
@@ -27,21 +26,21 @@ public class RunProjectAuditService implements RunProjectAuditUseCase {
     private final ProjectRepositoryPort projectRepositoryPort;
     private final ArchitectureRulesPort architectureRulesPort;
     private final AuditRunRepositoryPort auditRunRepositoryPort;
-    private final RepositorySourceRepositoryPort repositorySourceRepositoryPort;
     private final ScanConfigRepositoryPort scanConfigRepositoryPort;
+    private final SynchronizeRepositorySourceUseCase synchronizeRepositorySourceUseCase;
 
     public RunProjectAuditService(
         ProjectRepositoryPort projectRepositoryPort,
         ArchitectureRulesPort architectureRulesPort,
         AuditRunRepositoryPort auditRunRepositoryPort,
-        RepositorySourceRepositoryPort repositorySourceRepositoryPort,
-        ScanConfigRepositoryPort scanConfigRepositoryPort
+        ScanConfigRepositoryPort scanConfigRepositoryPort,
+        SynchronizeRepositorySourceUseCase synchronizeRepositorySourceUseCase
     ) {
         this.projectRepositoryPort = projectRepositoryPort;
         this.architectureRulesPort = architectureRulesPort;
         this.auditRunRepositoryPort = auditRunRepositoryPort;
-        this.repositorySourceRepositoryPort = repositorySourceRepositoryPort;
         this.scanConfigRepositoryPort = scanConfigRepositoryPort;
+        this.synchronizeRepositorySourceUseCase = synchronizeRepositorySourceUseCase;
     }
 
     @Override
@@ -64,21 +63,10 @@ public class RunProjectAuditService implements RunProjectAuditUseCase {
         projectRepositoryPort.findById(projectId)
                 .orElseThrow(() -> new ProjectNotFoundException(projectId));
 
-        RepositorySource source = repositorySourceRepositoryPort.findByProjectId(projectId)
-                .orElseThrow(() -> new RepositoryScanConfigurationException(
-                        projectId, "repository source is missing"));
         ScanConfig config = scanConfigRepositoryPort.findByProjectId(projectId)
                 .orElseThrow(() -> new RepositoryScanConfigurationException(
                         projectId, "scan config is missing"));
-
-        if (source.status() != RepositorySourceStatus.CLONED) {
-            throw new RepositoryScanConfigurationException(
-                    projectId, "repository source must be CLONED");
-        }
-        if (source.localDirectory() == null || source.localDirectory().isBlank()) {
-            throw new RepositoryScanConfigurationException(
-                    projectId, "local directory is missing");
-        }
+        RepositorySource source = synchronizeRepositorySourceUseCase.synchronize(projectId);
 
         AuditRequest request = new AuditRequest(
                 source.localDirectory(),

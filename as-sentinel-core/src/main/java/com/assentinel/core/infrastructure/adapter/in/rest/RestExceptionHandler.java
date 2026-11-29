@@ -4,6 +4,7 @@ import com.assentinel.core.application.exception.ProjectNotFoundException;
 import com.assentinel.core.application.exception.AiServiceUnavailableException;
 import com.assentinel.core.application.exception.AuditRunNotFoundException;
 import com.assentinel.core.application.exception.RepositoryScanConfigurationException;
+import com.assentinel.core.application.exception.RepositorySynchronizationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -38,6 +39,14 @@ public class RestExceptionHandler {
         RepositoryScanConfigurationException exception
     ) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", exception.getMessage()));
+    }
+
+    @ExceptionHandler(RepositorySynchronizationException.class)
+    public ResponseEntity<Map<String, String>> handleRepositorySynchronization(
+        RepositorySynchronizationException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                 .body(Map.of("error", exception.getMessage()));
     }
 
