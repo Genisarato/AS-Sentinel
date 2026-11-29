@@ -28,7 +28,12 @@ public record ScanConfig(
         } else {
             exclusions = List.copyOf(exclusions);
         }
-        extensions = List.copyOf(extensions);
+        extensions = extensions.stream()
+                .map(ScanConfig::normalizeExtension)
+                .toList();
+        if (extensions.stream().anyMatch(extension -> !extension.equals(".py"))) {
+            throw new IllegalArgumentException("The project scanner currently supports only .py files");
+        }
         if (topKRules < 1 || topKRules > 10) {
             throw new IllegalArgumentException("topKRules must be between 1 and 10");
         }
@@ -38,5 +43,13 @@ public record ScanConfig(
         if (updatedAt == null) {
             throw new IllegalArgumentException("Updated-at timestamp must not be null");
         }
+    }
+
+    private static String normalizeExtension(String extension) {
+        if (extension == null || extension.isBlank()) {
+            throw new IllegalArgumentException("File extensions must not be blank");
+        }
+        String normalized = extension.trim().toLowerCase();
+        return normalized.startsWith(".") ? normalized : "." + normalized;
     }
 }

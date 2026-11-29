@@ -37,7 +37,11 @@ def audit_project(
             detail=f"Directory '{payload.directory_path}' not found."
         )
 
-    scanner = ProjectScanner(payload.directory_path)
+    scanner = ProjectScanner(
+        payload.directory_path,
+        extensions=payload.extensions,
+        exclusions=payload.exclusions,
+    )
     scanned_files = scanner.scan()
 
     validation_results: list[FileValidationResult] = []

@@ -83,7 +83,9 @@ public class RunProjectAuditService implements RunProjectAuditUseCase {
         AuditRequest request = new AuditRequest(
                 source.localDirectory(),
                 config.topKRules(),
-                config.scoreThreshold());
+                config.scoreThreshold(),
+                config.extensions(),
+                config.exclusions());
         AuditReport report = architectureRulesPort.auditProject(request);
         AuditRun auditRun = new AuditRun(
                 UUID.randomUUID(),

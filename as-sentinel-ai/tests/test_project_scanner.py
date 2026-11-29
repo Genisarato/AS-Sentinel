@@ -44,6 +44,38 @@ def test_project_scanner_ignores_configured_directories(tmp_path):
     assert [result["file_path"] for result in results] == ["visible.py"]
 
 
+def test_project_scanner_filters_extensions_and_exclusion_patterns(tmp_path):
+    (tmp_path / "included.py").write_text("class Included: pass", encoding="utf-8")
+    (tmp_path / "ignored.txt").write_text("not Python", encoding="utf-8")
+    excluded_dir = tmp_path / "generated"
+    excluded_dir.mkdir()
+    (excluded_dir / "generated.py").write_text(
+        "class Generated: pass",
+        encoding="utf-8",
+    )
+    (tmp_path / "ignored_test.py").write_text(
+        "class IgnoredTest: pass",
+        encoding="utf-8",
+    )
+
+    results = ProjectScanner(
+        str(tmp_path),
+        extensions=["py"],
+        exclusions=["generated", "*_test.py"],
+    ).scan()
+
+    assert [result["file_path"] for result in results] == ["included.py"]
+
+
+def test_project_scanner_rejects_unsupported_extensions(tmp_path):
+    try:
+        ProjectScanner(str(tmp_path), extensions=[".py", ".java"])
+    except ValueError as error:
+        assert str(error) == "The project scanner currently supports only .py files"
+    else:
+        raise AssertionError("Unsupported file extensions must be rejected")
+
+
 def test_project_scanner_reports_invalid_python_without_stopping(tmp_path):
     (tmp_path / "broken.py").write_text("class Broken(", encoding="utf-8")
     (tmp_path / "valid.py").write_text("class Valid: pass", encoding="utf-8")

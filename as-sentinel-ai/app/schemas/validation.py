@@ -1,5 +1,6 @@
-from typing import List, Optional
+from typing import List
 from pydantic import BaseModel, Field
+from pydantic import field_validator
 
 
 class RuleViolation(BaseModel):
@@ -17,6 +18,21 @@ class ProjectAuditRequest(BaseModel):
     directory_path: str = Field(..., description="Ruta del projecte a auditar")
     top_k_rules: int = Field(default=3, ge=1, le=10)
     score_threshold: float = Field(default=0.35, ge=0.0, le=1.0)
+    extensions: List[str] = Field(default_factory=lambda: [".py"])
+    exclusions: List[str] = Field(default_factory=list)
+
+    @field_validator("extensions")
+    @classmethod
+    def validate_extensions(cls, extensions: List[str]) -> List[str]:
+        normalized = [
+            extension.strip().lower()
+            if extension.strip().startswith(".")
+            else f".{extension.strip().lower()}"
+            for extension in extensions
+        ]
+        if not normalized or any(extension != ".py" for extension in normalized):
+            raise ValueError("The project scanner currently supports only .py files")
+        return list(dict.fromkeys(normalized))
 
 class ProjectAuditResponse(BaseModel):
     directory_path: str

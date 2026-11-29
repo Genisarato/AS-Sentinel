@@ -32,14 +32,14 @@ class ScanConfigJpaRepositoryTest {
         ScanConfigEntity saved = scanConfigRepository.save(new ScanConfigEntity(
                 UUID.randomUUID(),
                 project,
-                List.of(".java", ".py"),
+                List.of(".py"),
                 List.of(".git", "target"),
                 5,
                 0.45,
                 Instant.now()));
 
         assertThat(scanConfigRepository.findByProject_Id(project.getId())).isPresent();
-        assertThat(saved.getExtensions()).containsExactly(".java", ".py");
+        assertThat(saved.getExtensions()).containsExactly(".py");
         assertThat(saved.getExclusions()).containsExactly(".git", "target");
         assertThat(saved.getTopKRules()).isEqualTo(5);
     }

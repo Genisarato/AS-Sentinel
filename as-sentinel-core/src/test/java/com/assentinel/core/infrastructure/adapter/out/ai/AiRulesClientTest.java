@@ -33,7 +33,9 @@ class AiRulesClientTest {
                         {
                           "directory_path": "/workspace/project",
                           "top_k_rules": 3,
-                          "score_threshold": 0.35
+                          "score_threshold": 0.35,
+                          "extensions": [".py"],
+                          "exclusions": []
                         }
                         """))
                 .andRespond(withSuccess("""

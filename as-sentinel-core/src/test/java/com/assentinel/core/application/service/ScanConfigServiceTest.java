@@ -41,13 +41,13 @@ class ScanConfigServiceTest {
 
         ScanConfig config = service.configure(
                 projectId,
-                List.of(".java", ".py"),
+                List.of(".py"),
                 List.of(".git", "target"),
                 5,
                 0.45);
 
         assertThat(config.projectId()).isEqualTo(projectId);
-        assertThat(config.extensions()).containsExactly(".java", ".py");
+        assertThat(config.extensions()).containsExactly(".py");
         assertThat(config.exclusions()).containsExactly(".git", "target");
         assertThat(config.topKRules()).isEqualTo(5);
         assertThat(config.scoreThreshold()).isEqualTo(0.45);
@@ -61,10 +61,30 @@ class ScanConfigServiceTest {
 
         assertThatThrownBy(() -> service.configure(
                 projectId,
-                List.of(".java"),
+                List.of(".py"),
                 List.of(),
                 3,
                 0.35))
                 .isInstanceOf(ProjectNotFoundException.class);
+    }
+
+    @Test
+    void rejectsExtensionsNotSupportedByThePythonScanner() {
+        UUID projectId = UUID.randomUUID();
+        Project project = new Project(
+                projectId,
+                "AS-Sentinel",
+                "https://github.com/example/as-sentinel",
+                Instant.now());
+        given(projectRepository.findById(projectId)).willReturn(Optional.of(project));
+
+        assertThatThrownBy(() -> service.configure(
+                projectId,
+                List.of(".java"),
+                List.of(),
+                3,
+                0.35))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The project scanner currently supports only .py files");
     }
 }

@@ -33,6 +33,10 @@ flowchart LR
 ```
 
 Docker Compose services communicate over the default compose network. Ollama remains on the host and is accessed from the AI container through `host.docker.internal:11434`.
+The Core and AI services share the `repository_workspaces` volume at
+`/workspace/repositories`; Core can write repository workspaces and AI mounts
+the same files read-only. The AI audit scanner currently supports Python
+(`.py`) files and applies configured exclusions to repository-relative paths.
 
 ## Architecture Decision Records
 

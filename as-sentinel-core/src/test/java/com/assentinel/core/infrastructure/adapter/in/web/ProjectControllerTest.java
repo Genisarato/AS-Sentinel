@@ -205,14 +205,14 @@ class ProjectControllerTest {
         ScanConfig config = new ScanConfig(
                 UUID.randomUUID(),
                 projectId,
-                java.util.List.of(".java", ".py"),
+                java.util.List.of(".py"),
                 java.util.List.of(".git", "target"),
                 5,
                 0.45,
                 Instant.now());
         given(scanConfigUseCase.configure(
                 projectId,
-                java.util.List.of(".java", ".py"),
+                java.util.List.of(".py"),
                 java.util.List.of(".git", "target"),
                 5,
                 0.45))
@@ -222,7 +222,7 @@ class ProjectControllerTest {
                         .contentType("application/json")
                         .content("""
                                 {
-                                  "extensions": [".java", ".py"],
+                                  "extensions": [".py"],
                                   "exclusions": [".git", "target"],
                                   "topKRules": 5,
                                   "scoreThreshold": 0.45

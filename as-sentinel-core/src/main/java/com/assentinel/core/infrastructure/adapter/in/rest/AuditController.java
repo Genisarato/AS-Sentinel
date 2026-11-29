@@ -23,13 +23,17 @@ public class AuditController {
 
     @PostMapping
     public ResponseEntity<AuditReport> auditProject(@Valid @RequestBody AuditProjectRequest request) {
-        AuditRequest auditRequest = request.topKRules() == null || request.scoreThreshold() == null
-                ? new AuditRequest(request.directoryPath())
-                : new AuditRequest(
-                        request.directoryPath(),
-                        request.topKRules(),
-                        request.scoreThreshold());
+        AuditRequest auditRequest = toDomainRequest(request);
 
         return ResponseEntity.ok(auditProjectUseCase.execute(auditRequest));
+    }
+
+    private AuditRequest toDomainRequest(AuditProjectRequest request) {
+        return new AuditRequest(
+                request.directoryPath(),
+                request.topKRules() == null ? 3 : request.topKRules(),
+                request.scoreThreshold() == null ? 0.35 : request.scoreThreshold(),
+                request.extensions(),
+                request.exclusions());
     }
 }

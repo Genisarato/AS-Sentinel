@@ -145,7 +145,7 @@ class RunProjectAuditServiceTest {
         ScanConfig config = new ScanConfig(
                 UUID.randomUUID(),
                 projectId,
-                List.of(".java"),
+                List.of(".py"),
                 List.of("target"),
                 5,
                 0.45,
@@ -164,7 +164,9 @@ class RunProjectAuditServiceTest {
                 org.mockito.ArgumentMatchers.argThat(request ->
                         request.directoryPath().equals("/workspace/as-sentinel")
                                 && request.topKRules() == 5
-                                && request.scoreThreshold() == 0.45)))
+                                && request.scoreThreshold() == 0.45
+                                && request.extensions().equals(List.of(".py"))
+                                && request.exclusions().equals(List.of("target")))))
                 .willReturn(report);
         given(auditRunRepository.save(any(AuditRun.class)))
                 .willAnswer(invocation -> invocation.getArgument(0));
@@ -195,7 +197,7 @@ class RunProjectAuditServiceTest {
         ScanConfig config = new ScanConfig(
                 UUID.randomUUID(),
                 projectId,
-                List.of(".java"),
+                List.of(".py"),
                 List.of(),
                 3,
                 0.35,

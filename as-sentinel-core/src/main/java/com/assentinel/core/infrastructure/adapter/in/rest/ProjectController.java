@@ -74,12 +74,12 @@ public class ProjectController {
         @PathVariable UUID id,
         @Valid @RequestBody AuditProjectRequest request
     ) {
-        AuditRequest auditRequest = request.topKRules() == null || request.scoreThreshold() == null
-                ? new AuditRequest(request.directoryPath())
-                : new AuditRequest(
-                        request.directoryPath(),
-                        request.topKRules(),
-                        request.scoreThreshold());
+        AuditRequest auditRequest = new AuditRequest(
+                request.directoryPath(),
+                request.topKRules() == null ? 3 : request.topKRules(),
+                request.scoreThreshold() == null ? 0.35 : request.scoreThreshold(),
+                request.extensions(),
+                request.exclusions());
 
         AuditRun auditRun = runProjectAuditUseCase.execute(id, auditRequest);
         return ResponseEntity.status(HttpStatus.CREATED).body(auditRun);

@@ -48,5 +48,7 @@ class ProjectAuditDtoTest {
         assertThat(json).contains("\"directory_path\":\"/workspace/project\"");
         assertThat(json).contains("\"top_k_rules\":3");
         assertThat(json).contains("\"score_threshold\":0.35");
+        assertThat(json).contains("\"extensions\":[\".py\"]");
+        assertThat(json).contains("\"exclusions\":[]");
     }
 }

@@ -69,6 +69,8 @@ def test_audit_runs_retrieval_and_evaluation_for_scanned_files(tmp_path):
                 "directory_path": str(tmp_path),
                 "top_k_rules": 5,
                 "score_threshold": 0.6,
+                "extensions": [".py"],
+                "exclusions": ["generated", "*_test.py"],
             },
         )
     finally:
@@ -100,6 +102,58 @@ def test_audit_runs_retrieval_and_evaluation_for_scanned_files(tmp_path):
     assert retriever.retrieve_relevant_rules.call_args.kwargs["score_threshold"] == 0.6
     evaluator.evaluate_file.assert_called_once()
     assert evaluator.evaluate_file.call_args.kwargs["file_path"] == "user.py"
+
+
+def test_audit_applies_configured_extensions_and_exclusions(tmp_path):
+    (tmp_path / "included.py").write_text(
+        "class Included: pass",
+        encoding="utf-8",
+    )
+    (tmp_path / "ignored.txt").write_text("not Python", encoding="utf-8")
+    excluded_dir = tmp_path / "generated"
+    excluded_dir.mkdir()
+    (excluded_dir / "generated.py").write_text(
+        "class Generated: pass",
+        encoding="utf-8",
+    )
+
+    retriever = Mock()
+    evaluator = Mock()
+    evaluator.evaluate_file.return_value = FileValidationResult(
+        file_path="included.py",
+        is_compliant=True,
+        violations=[],
+    )
+    app.dependency_overrides[get_rule_retriever] = lambda: retriever
+    app.dependency_overrides[get_evaluator] = lambda: evaluator
+    try:
+        response = client.post(
+            "/api/v1/audit/",
+            json={
+                "directory_path": str(tmp_path),
+                "extensions": [".py"],
+                "exclusions": ["generated"],
+            },
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json()["total_files_scanned"] == 1
+    assert evaluator.evaluate_file.call_count == 1
+    assert evaluator.evaluate_file.call_args.kwargs["file_path"] == "included.py"
+
+
+def test_audit_rejects_extensions_not_supported_by_python_ast(tmp_path):
+    response = client.post(
+        "/api/v1/audit/",
+        json={
+            "directory_path": str(tmp_path),
+            "extensions": [".java"],
+        },
+    )
+
+    assert response.status_code == 422
 
 
 def test_audit_skips_files_with_scan_errors(tmp_path):

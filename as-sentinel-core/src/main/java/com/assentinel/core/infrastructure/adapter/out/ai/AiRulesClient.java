@@ -54,7 +54,11 @@ public class AiRulesClient implements ArchitectureRulesPort {
     @Override
     public AuditReport auditProject(AuditRequest request) {
         ProjectAuditRequest aiRequest = new ProjectAuditRequest(
-                request.directoryPath(), request.topKRules(), request.scoreThreshold());
+                request.directoryPath(),
+                request.topKRules(),
+                request.scoreThreshold(),
+                request.extensions(),
+                request.exclusions());
 
         ProjectAuditResponse response = executeAiRequest(
                 () -> responseOrThrow(aiRestClient.post()
