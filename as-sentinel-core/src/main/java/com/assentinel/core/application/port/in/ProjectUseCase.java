@@ -10,4 +10,5 @@ public interface ProjectUseCase {
     Project create(String name, String repositoryUrl);
     Optional<Project> findById(UUID id);
     List<Project> findAll();
+    void delete(UUID id);
 }

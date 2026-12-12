@@ -35,6 +35,11 @@ public class ProjectRepositoryAdapter implements ProjectRepositoryPort {
                 .toList();
     }
 
+    @Override
+    public void deleteById(UUID id) {
+        repository.deleteById(id);
+    }
+
     private ProjectEntity toEntity(Project project) {
         return new ProjectEntity(
                 project.id(),

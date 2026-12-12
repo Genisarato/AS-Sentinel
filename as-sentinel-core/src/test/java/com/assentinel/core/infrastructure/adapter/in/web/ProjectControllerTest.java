@@ -30,9 +30,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.Mockito.verify;
 
 @WebMvcTest(ProjectController.class)
 class ProjectControllerTest {
@@ -138,6 +140,27 @@ class ProjectControllerTest {
                                   "directoryPath": "/workspace/project"
                                 }
                                 """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void deletesProject() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        mockMvc.perform(delete("/api/v1/projects/{id}", id))
+                .andExpect(status().isNoContent());
+
+        verify(projectUseCase).delete(id);
+    }
+
+    @Test
+    void returnsNotFoundWhenDeletingMissingProject() throws Exception {
+        UUID id = UUID.randomUUID();
+        org.mockito.BDDMockito.willThrow(new ProjectNotFoundException(id))
+                .given(projectUseCase).delete(id);
+
+        mockMvc.perform(delete("/api/v1/projects/{id}", id))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").exists());
     }

@@ -1,8 +1,10 @@
 package com.assentinel.core.application.service;
 
+import com.assentinel.core.application.exception.ProjectNotFoundException;
 import com.assentinel.core.application.port.in.ProjectUseCase;
 import com.assentinel.core.domain.model.Project;
 import com.assentinel.core.domain.port.out.ProjectRepositoryPort;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -33,5 +35,13 @@ public class ProjectService implements ProjectUseCase {
     @Override
     public List<Project> findAll() {
         return projectRepositoryPort.findAll();
+    }
+
+    @Override
+    @Transactional
+    public void delete(UUID id) {
+        projectRepositoryPort.findById(id)
+                .orElseThrow(() -> new ProjectNotFoundException(id));
+        projectRepositoryPort.deleteById(id);
     }
 }

@@ -63,6 +63,23 @@ docker compose up -d
 
 The services are available at Qdrant's REST API on `http://localhost:6333`, its gRPC API on `localhost:6334`, and PostgreSQL on `localhost:5432`. The Compose file configures a local development database (`assentinel`) with the `postgres` user and `postgrespassword` password; do not use these credentials in production.
 
+The Core schema is managed by Flyway. A new, empty database applies the initial
+migration automatically. If upgrading a database previously created by
+Hibernate's `ddl-auto: update`, back it up and enable the one-time baseline
+before the first startup:
+
+```powershell
+$env:AS_SENTINEL_FLYWAY_BASELINE_ON_MIGRATE = "true"
+docker compose up -d --build core
+Remove-Item Env:AS_SENTINEL_FLYWAY_BASELINE_ON_MIGRATE
+```
+
+The baseline records the existing schema as version 1 without replaying the
+initial migration over it or deleting its data. Hibernate then validates the
+schema at startup, and Flyway applies later migrations such as the project
+deletion cascades. Only baseline a database that already contains the current
+Core schema.
+
 ### 2. Run the AI service
 
 The architecture evaluator uses Ollama locally with the
@@ -174,6 +191,7 @@ Interactive API documentation is available at `http://localhost:8000/docs`.
 | `POST` | `/api/v1/projects` | Creates project metadata in PostgreSQL. |
 | `GET` | `/api/v1/projects` | Lists projects stored in PostgreSQL. |
 | `GET` | `/api/v1/projects/{id}` | Retrieves a project by ID. |
+| `DELETE` | `/api/v1/projects/{id}` | Deletes a project and cascades to its relational data (204; 404 if missing). |
 | `POST` | `/api/v1/projects/{id}/audits` | Runs and persists an audit for a project. |
 | `GET` | `/api/v1/projects/{id}/audits` | Lists audit runs for a project. |
 | `GET` | `/api/v1/projects/{id}/audits/{auditId}` | Retrieves an audit run belonging to a project. |

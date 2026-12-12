@@ -73,6 +73,12 @@ public class ProjectController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        projectUseCase.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/{id}/audits")
     public ResponseEntity<AuditRun> runAudit(
         @PathVariable UUID id,

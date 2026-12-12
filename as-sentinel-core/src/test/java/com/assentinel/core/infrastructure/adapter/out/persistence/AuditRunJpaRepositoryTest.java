@@ -10,7 +10,8 @@ import java.util.UUID;
 import static org.assertj.core.api.BDDAssertions.then;
 
 @DataJpaTest(properties = {
-    "spring.jpa.hibernate.ddl-auto=create-drop"
+    "spring.jpa.hibernate.ddl-auto=create-drop",
+    "spring.flyway.enabled=false"
 })
 class AuditRunJpaRepositoryTest {
 

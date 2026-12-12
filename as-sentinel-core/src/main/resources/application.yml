@@ -9,9 +9,13 @@ spring:
     username: postgres
     password: postgrespassword
     driver-class-name: org.postgresql.Driver
+  flyway:
+    locations: classpath:db/migration,classpath:db/migration-{vendor}
+    baseline-on-migrate: ${AS_SENTINEL_FLYWAY_BASELINE_ON_MIGRATE:false}
+    baseline-version: 1
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: true
     properties:
       hibernate:
