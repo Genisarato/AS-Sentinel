@@ -49,6 +49,7 @@ The ADRs are maintained in [`docs/adr/`](docs/adr/). See the [ADR index](docs/ad
 - Docker and Docker Compose
 - Python 3.10+
 - Java 21
+- Node.js 22.12+ and npm
 - Ollama for local architecture evaluation
 
 ## Quickstart
@@ -161,6 +162,20 @@ On Windows, use:
 ```
 
 The core service listens on `http://localhost:8080`.
+
+### 4. Run the frontend
+
+With the Core service running, start the Vue frontend from `as-sentinel-web`:
+
+```powershell
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. The Vite development server proxies `/api`
+requests to the Core service at `http://localhost:8080`. Set
+`AS_SENTINEL_CORE_URL` to override the proxy target when running the frontend
+in a container.
 
 ## API endpoints
 
