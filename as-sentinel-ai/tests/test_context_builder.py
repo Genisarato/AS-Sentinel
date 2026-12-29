@@ -37,6 +37,39 @@ def test_build_file_context_handles_empty_and_relative_imports():
     assert "Classes defined: None" in context_text
 
 
+def test_build_file_context_includes_call_targets_and_safe_arguments():
+    context_text = ASTContextBuilder.build_file_context(
+        {
+            "file_path": "app/vector_store/qdrant.py",
+            "calls": [
+                {
+                    "target": "uuid.uuid5",
+                    "arguments": ["uuid.NAMESPACE_DNS", "rule_id"],
+                    "keywords": [],
+                    "owner": "QdrantVectorStore",
+                    "owner_method": "upsert_rule",
+                    "lineno": 24,
+                },
+                {
+                    "target": "self.client.upsert",
+                    "arguments": [],
+                    "keywords": ["collection_name=self.collection_name"],
+                    "owner": "QdrantVectorStore",
+                    "owner_method": "upsert_rule",
+                    "lineno": 25,
+                },
+            ],
+        }
+    )
+
+    assert (
+        "Calls: QdrantVectorStore.upsert_rule calls "
+        "uuid.uuid5(uuid.NAMESPACE_DNS, rule_id), "
+        "QdrantVectorStore.upsert_rule calls "
+        "self.client.upsert(collection_name=self.collection_name)"
+    ) in context_text
+
+
 def test_build_file_context_handles_string_and_incomplete_members():
     context_text = ASTContextBuilder.build_file_context(
         {

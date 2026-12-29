@@ -16,12 +16,15 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
-    show-sql: true
-    properties:
-      hibernate:
-        format_sql: true
+    show-sql: false
 
 as-sentinel:
+  security:
+    jwt:
+      secret: ${AS_SENTINEL_JWT_SECRET:}
+  bootstrap-admin:
+    username: ${AS_SENTINEL_BOOTSTRAP_ADMIN_USERNAME:}
+    password: ${AS_SENTINEL_BOOTSTRAP_ADMIN_PASSWORD:}
   ai:
     base-url: http://localhost:8000
   repository:

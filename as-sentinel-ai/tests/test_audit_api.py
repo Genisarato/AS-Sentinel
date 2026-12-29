@@ -1,4 +1,4 @@
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
 
@@ -8,6 +8,29 @@ from app.schemas.validation import FileValidationResult
 
 
 client = TestClient(app)
+
+
+def test_get_rule_retriever_uses_central_vector_store(monkeypatch):
+    from app.api.v1.endpoints import audit as audit_endpoint
+
+    qdrant_client = Mock()
+    embedding_model = Mock()
+    vector_store = Mock(
+        client=qdrant_client,
+        encoder=embedding_model,
+        collection_name="architecture_rules",
+    )
+    monkeypatch.setattr(audit_endpoint, "vector_store", vector_store)
+
+    with patch.object(audit_endpoint, "ArchitectureRuleRetriever") as retriever_factory:
+        result = get_rule_retriever()
+
+    retriever_factory.assert_called_once_with(
+        qdrant_client=qdrant_client,
+        embedding_model=embedding_model,
+        collection_name="architecture_rules",
+    )
+    assert result is retriever_factory.return_value
 
 
 def test_audit_returns_not_found_for_missing_directory(tmp_path):

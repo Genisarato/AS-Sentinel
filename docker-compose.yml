@@ -65,6 +65,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/assentinel
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgrespassword
+      AS_SENTINEL_JWT_SECRET: ${AS_SENTINEL_JWT_SECRET:?Set AS_SENTINEL_JWT_SECRET to a base64-encoded key of at least 32 bytes}
+      AS_SENTINEL_BOOTSTRAP_ADMIN_USERNAME: ${AS_SENTINEL_BOOTSTRAP_ADMIN_USERNAME:-}
+      AS_SENTINEL_BOOTSTRAP_ADMIN_PASSWORD: ${AS_SENTINEL_BOOTSTRAP_ADMIN_PASSWORD:-}
       AS_SENTINEL_FLYWAY_BASELINE_ON_MIGRATE: ${AS_SENTINEL_FLYWAY_BASELINE_ON_MIGRATE:-false}
       AS_SENTINEL_AI_BASE_URL: http://ai:8000
       AS_SENTINEL_REPOSITORY_WORKSPACE_ROOT: /workspace/repositories
@@ -75,7 +78,26 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  web:
+    build:
+      context: ./as-sentinel-web
+    container_name: as-sentinel-web
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./as-sentinel-web:/app
+      - web_node_modules:/app/node_modules
+    environment:
+      AS_SENTINEL_CORE_URL: http://core:8080
+      VITE_USE_POLLING: "true"
+    depends_on:
+      core:
+        condition: service_started
+    restart: unless-stopped
+
 volumes:
   qdrant_storage:
   postgres_data:
   repository_workspaces:
+  web_node_modules:

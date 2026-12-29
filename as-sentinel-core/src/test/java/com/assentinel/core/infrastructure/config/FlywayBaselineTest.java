@@ -20,6 +20,7 @@ class FlywayBaselineTest {
              var statement = connection.createStatement()) {
             statement.execute("CREATE TABLE existing_data (payload VARCHAR(40) NOT NULL)");
             statement.execute("INSERT INTO existing_data (payload) VALUES ('preserve-me')");
+            statement.execute("CREATE TABLE projects (id UUID PRIMARY KEY)");
         }
 
         Flyway flyway = Flyway.configure()
@@ -44,6 +45,6 @@ class FlywayBaselineTest {
                 assertThat(initialMigrationTable.getInt(1)).isZero();
             }
         }
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("1");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("3");
     }
 }

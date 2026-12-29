@@ -47,12 +47,25 @@ class ImportMetadata:
 
 
 @dataclass(frozen=True)
+class CallMetadata:
+    """A statically observed call target and its identifier arguments."""
+
+    target: str
+    arguments: tuple[str, ...]
+    keywords: tuple[str, ...]
+    owner: str | None
+    owner_method: str | None
+    lineno: int
+
+
+@dataclass(frozen=True)
 class ModuleMetadata:
     """Architectural elements extracted from one Python module."""
 
     filename: str
     classes: tuple[ClassMetadata, ...]
     imports: tuple[ImportMetadata, ...]
+    calls: tuple[CallMetadata, ...]
 
     @property
     def external_dependencies(self) -> tuple[str, ...]:
@@ -106,6 +119,17 @@ class CodeASTParser:
                 }
                 for imported in self._metadata.imports
             ],
+            "calls": [
+                {
+                    "target": call.target,
+                    "arguments": list(call.arguments),
+                    "keywords": list(call.keywords),
+                    "owner": call.owner,
+                    "owner_method": call.owner_method,
+                    "lineno": call.lineno,
+                }
+                for call in self._metadata.calls
+            ],
             "external_dependencies": list(self._metadata.external_dependencies),
         }
 
@@ -114,6 +138,9 @@ class _ArchitectureVisitor(ast.NodeVisitor):
     def __init__(self) -> None:
         self.classes: list[ClassMetadata] = []
         self.imports: list[ImportMetadata] = []
+        self.calls: list[CallMetadata] = []
+        self._class_stack: list[str] = []
+        self._function_stack: list[str] = []
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
         methods = tuple(
@@ -134,7 +161,11 @@ class _ArchitectureVisitor(ast.NodeVisitor):
                 methods=methods,
             )
         )
-        self.generic_visit(node)
+        self._class_stack.append(node.name)
+        try:
+            self.generic_visit(node)
+        finally:
+            self._class_stack.pop()
 
     def visit_Import(self, node: ast.Import) -> None:
         for alias in node.names:
@@ -158,6 +189,45 @@ class _ArchitectureVisitor(ast.NodeVisitor):
             )
         )
 
+    def visit_Call(self, node: ast.Call) -> None:
+        self.calls.append(
+            CallMetadata(
+                target=_expression_name(node.func),
+                arguments=tuple(
+                    reference
+                    for argument in node.args
+                    if (reference := _expression_reference(argument)) is not None
+                ),
+                keywords=tuple(
+                    f"{keyword.arg}={reference}"
+                    if (reference := _expression_reference(keyword.value)) is not None
+                    else keyword.arg
+                    for keyword in node.keywords
+                    if keyword.arg is not None
+                ),
+                owner=".".join(self._class_stack) or None,
+                owner_method=".".join(self._function_stack) or None,
+                lineno=node.lineno,
+            )
+        )
+        self.generic_visit(node)
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        self._visit_function(node)
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        self._visit_function(node)
+
+    def _visit_function(
+        self,
+        node: ast.FunctionDef | ast.AsyncFunctionDef,
+    ) -> None:
+        self._function_stack.append(node.name)
+        try:
+            self.generic_visit(node)
+        finally:
+            self._function_stack.pop()
+
 
 def parse_source(source: str, *, filename: str = "<unknown>") -> ModuleMetadata:
     """Parse Python source and return its architectural metadata.
@@ -172,6 +242,7 @@ def parse_source(source: str, *, filename: str = "<unknown>") -> ModuleMetadata:
         filename=filename,
         classes=tuple(visitor.classes),
         imports=tuple(visitor.imports),
+        calls=tuple(visitor.calls),
     )
 
 
@@ -200,3 +271,9 @@ def _expression_name(node: ast.expr) -> str:
     """Render common declaration expressions without evaluating source code."""
     rendered = ast.unparse(node)
     return rendered
+
+
+def _expression_reference(node: ast.expr) -> str | None:
+    if isinstance(node, (ast.Name, ast.Attribute)):
+        return _expression_name(node)
+    return None

@@ -45,6 +45,13 @@ class Order(Entity):
         "app.infrastructure.db",
         "requests",
     )
+    assert [
+        (call.target, call.owner, call.owner_method, call.lineno)
+        for call in metadata.calls
+    ] == [
+        ("cls", "Order", "create", 11),
+        ("http.post", "Order", "save", 14),
+    ]
 
 
 def test_parse_source_preserves_import_details_and_declaration_locations():
@@ -113,6 +120,16 @@ def test_code_ast_parser_returns_scanner_compatible_summary():
                 "lineno": 1,
                 "level": 0,
                 "is_relative": False,
+            }
+        ],
+        "calls": [
+            {
+                "target": "json.dumps",
+                "arguments": [],
+                "keywords": [],
+                "owner": "Example",
+                "owner_method": "build",
+                "lineno": 6,
             }
         ],
         "external_dependencies": ["json"],

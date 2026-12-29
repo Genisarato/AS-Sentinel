@@ -5,17 +5,17 @@ from app.services.project_scanner import ProjectScanner
 from app.services.context_builder import ASTContextBuilder
 from app.services.rule_retriever import ArchitectureRuleRetriever
 from app.services.architecture_evaluator import ArchitectureEvaluator
+from app.vector_store.qdrant import vector_store
 
 router = APIRouter()
 
 
-# Dependències (adapta la inicialització de QdrantClient i SentenceTransformer al teu setup de Fase 1)
 def get_rule_retriever() -> ArchitectureRuleRetriever:
-    from qdrant_client import QdrantClient
-    from sentence_transformers import SentenceTransformer
-    client = QdrantClient(url=os.getenv("QDRANT_URL", "http://localhost:6333"))
-    model = SentenceTransformer(os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2"))
-    return ArchitectureRuleRetriever(qdrant_client=client, embedding_model=model)
+    return ArchitectureRuleRetriever(
+        qdrant_client=vector_store.client,
+        embedding_model=vector_store.encoder,
+        collection_name=vector_store.collection_name,
+    )
 
 
 def get_evaluator() -> ArchitectureEvaluator:

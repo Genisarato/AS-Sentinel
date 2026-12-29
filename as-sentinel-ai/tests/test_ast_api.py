@@ -16,7 +16,7 @@ def test_scan_structure_returns_complete_file_summary(tmp_path):
         "import requests\n\n"
         "class UserController:\n"
         "    def get_users(self):\n"
-        "        pass\n",
+        "        return APIRouter()\n",
         encoding="utf-8",
     )
     (tmp_path / "README.md").write_text("not Python", encoding="utf-8")
@@ -62,6 +62,16 @@ def test_scan_structure_returns_complete_file_summary(tmp_path):
                                 "decorators": [],
                             }
                         ],
+                    }
+                ],
+                "calls": [
+                    {
+                        "target": "APIRouter",
+                        "arguments": [],
+                        "keywords": [],
+                        "owner": "UserController",
+                        "owner_method": "get_users",
+                        "lineno": 6,
                     }
                 ],
                 "external_dependencies": ["fastapi", "requests"],

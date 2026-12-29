@@ -11,6 +11,7 @@ class ASTContextBuilder:
     def build_file_context(ast_summary: Dict[str, Any]) -> str:
         file_path = ast_summary.get("file_path", "unknown")
         imports = ast_summary.get("imports", [])
+        calls = ast_summary.get("calls", [])
         classes = ast_summary.get("classes", [])
 
         lines: List[str] = [f"File path: {file_path}"]
@@ -42,6 +43,27 @@ class ASTContextBuilder:
             )
         else:
             lines.append("Dependencies/Imports: None")
+
+        call_descriptions: List[str] = []
+        for call in calls:
+            if not isinstance(call, dict):
+                continue
+            target = str(call.get("target") or "")
+            if not target:
+                continue
+            owner = str(call.get("owner") or "")
+            owner_method = str(call.get("owner_method") or "")
+            arguments = call.get("arguments") or []
+            keywords = call.get("keywords") or []
+            references = [str(argument) for argument in arguments]
+            references.extend(str(keyword) for keyword in keywords)
+            description = (
+                f"{target}({', '.join(references)})" if references else f"{target}()"
+            )
+            caller = ".".join(part for part in (owner, owner_method) if part)
+            call_descriptions.append(f"{caller} calls {description}" if caller else description)
+        if call_descriptions:
+            lines.append(f"Calls: {', '.join(dict.fromkeys(call_descriptions))}")
 
         # Format classes and methods (handling both dict and str items)
         if classes:

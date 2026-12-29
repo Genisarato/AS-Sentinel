@@ -15,9 +15,12 @@ import com.assentinel.core.domain.model.AuditRun;
 import com.assentinel.core.domain.model.AuditRequest;
 import com.assentinel.core.domain.model.Project;
 import com.assentinel.core.infrastructure.adapter.in.rest.ProjectController;
+import com.assentinel.core.infrastructure.security.ProjectAccessService;
+import com.assentinel.core.infrastructure.security.UserAccountService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -37,6 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.mockito.Mockito.verify;
 
 @WebMvcTest(ProjectController.class)
+@WithMockUser(roles = "ADMIN")
 class ProjectControllerTest {
 
     @Autowired
@@ -56,6 +60,12 @@ class ProjectControllerTest {
 
     @MockitoBean
     private SynchronizeRepositorySourceUseCase synchronizeRepositorySourceUseCase;
+
+    @MockitoBean
+    private ProjectAccessService projectAccessService;
+
+    @MockitoBean
+    private UserAccountService userAccountService;
 
     @Test
     void createsProject() throws Exception {

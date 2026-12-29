@@ -9,6 +9,15 @@ class ImportItem(BaseModel):
     is_relative: bool
 
 
+class CallItem(BaseModel):
+    target: str
+    arguments: list[str]
+    keywords: list[str]
+    owner: str | None = None
+    owner_method: str | None = None
+    lineno: int
+
+
 class MethodItem(BaseModel):
     name: str
     lineno: int
@@ -30,6 +39,7 @@ class ClassItem(BaseModel):
 class FileASTSummary(BaseModel):
     file_path: str
     imports: list[ImportItem] = Field(default_factory=list)
+    calls: list[CallItem] = Field(default_factory=list)
     classes: list[ClassItem] = Field(default_factory=list)
     external_dependencies: list[str] = Field(default_factory=list)
     error: str | None = None

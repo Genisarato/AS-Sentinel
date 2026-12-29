@@ -17,6 +17,16 @@ script. The model, collection name, vector size, and Qdrant connection are
 configured centrally. ADR ingestion uses deterministic identifiers so
 re-running the command updates existing points instead of creating duplicates.
 
+A lazy proxy that delegates to this `QdrantVectorStore` is not a second store
+implementation. The central store itself may construct `QdrantClient` and
+`SentenceTransformer`; API endpoints and ingestion scripts should use the
+shared store rather than constructing those dependencies directly.
+
+Single-file AST audits can flag direct client or embedder construction in a
+consumer file, but cannot prove repository-wide reuse or configuration
+consistency from one file. Missing evidence of those cross-file properties is
+not, by itself, an architectural violation.
+
 CPU and GPU dependency variants are maintained separately, while both use the
 same embedding model and vector dimensions.
 

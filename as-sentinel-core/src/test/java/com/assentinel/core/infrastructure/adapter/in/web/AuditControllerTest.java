@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -22,6 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AuditController.class)
+@WithMockUser(roles = "ADMIN")
 class AuditControllerTest {
 
     @Autowired
@@ -29,6 +31,9 @@ class AuditControllerTest {
 
     @MockitoBean
     private AuditProjectUseCase auditProjectUseCase;
+
+    @MockitoBean
+    private com.assentinel.core.infrastructure.security.UserAccountService userAccountService;
 
     @Test
     void runsAuditWithDefaultOptions() throws Exception {

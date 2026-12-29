@@ -49,20 +49,51 @@ The ADRs are maintained in [`docs/adr/`](docs/adr/). See the [ADR index](docs/ad
 - Docker and Docker Compose
 - Python 3.10+
 - Java 21
-- Node.js 22.12+ and npm
 - Ollama for local architecture evaluation
+- Optional: Node.js 22.12+ and npm to run or build the frontend outside Docker
 
 ## Quickstart
 
 ### 1. Start the infrastructure
 
-From the repository root, start Qdrant and PostgreSQL:
+The Core API requires a stable JWT signing key. Generate one in PowerShell
+before starting Compose; keep it in your local environment or secret manager
+and never commit it:
 
-```bash
-docker compose up -d
+```powershell
+$jwtKey = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($jwtKey)
+$env:AS_SENTINEL_JWT_SECRET = [Convert]::ToBase64String($jwtKey)
+```
+
+For the first run only, provide a bootstrap administrator. This account is
+created if it does not exist; its password is stored as a BCrypt hash. The
+password is not changed on later restarts:
+
+```powershell
+$env:AS_SENTINEL_BOOTSTRAP_ADMIN_USERNAME = "admin"
+$securePassword = Read-Host "Initial administrator password" -AsSecureString
+$env:AS_SENTINEL_BOOTSTRAP_ADMIN_PASSWORD = `
+  (New-Object System.Net.NetworkCredential("", $securePassword)).Password
+```
+
+From the repository root, start the services:
+
+```powershell
+docker compose up -d --build
 ```
 
 The services are available at Qdrant's REST API on `http://localhost:6333`, its gRPC API on `localhost:6334`, and PostgreSQL on `localhost:5432`. The Compose file configures a local development database (`assentinel`) with the `postgres` user and `postgrespassword` password; do not use these credentials in production.
+
+After the first administrator has been created, clear the bootstrap password
+from the shell environment. Keep `AS_SENTINEL_JWT_SECRET` stable across restarts;
+changing it invalidates all existing access tokens.
+
+```powershell
+Remove-Item Env:AS_SENTINEL_BOOTSTRAP_ADMIN_PASSWORD
+Remove-Item Env:AS_SENTINEL_BOOTSTRAP_ADMIN_USERNAME
+```
 
 The Core schema is managed by Flyway. A new, empty database applies the initial
 migration automatically. If upgrading a database previously created by
@@ -163,19 +194,22 @@ On Windows, use:
 
 The core service listens on `http://localhost:8080`.
 
-### 4. Run the frontend
+### 4. Open the frontend
 
-With the Core service running, start the Vue frontend from `as-sentinel-web`:
+The frontend is included in Docker Compose. With the signing key configured
+above, the initial `docker compose up -d --build` starts it at
+`http://localhost:5173`. To start or rebuild only the frontend later, run:
 
 ```powershell
-npm install
-npm run dev
+docker compose up -d --build web
 ```
 
-Open `http://localhost:5173`. The Vite development server proxies `/api`
-requests to the Core service at `http://localhost:8080`. Set
-`AS_SENTINEL_CORE_URL` to override the proxy target when running the frontend
-in a container.
+This is the Vite development server, with source files mounted for hot reload.
+It proxies `/api` requests to the Core service inside Compose. If the rest of
+the stack is already running and only the frontend changed, use
+`docker compose up -d --no-deps --build web` to rebuild just the web container.
+Node.js is only needed if you choose to run or build the frontend directly on
+the host.
 
 ## API endpoints
 
@@ -186,7 +220,7 @@ in a container.
 | `GET` | `/` | Checks that the AI service is running. |
 | `GET` | `/api/v1/rules/health/qdrant` | Checks the Qdrant connection and lists existing collections. |
 | `POST` | `/api/v1/rules/init-collection` | Creates the default architecture-rules collection if it does not exist. |
-| `POST` | `/api/v1/ast/structure` | Recursively scans a directory and extracts Python classes, methods, imports, and external dependencies. |
+| `POST` | `/api/v1/ast/structure` | Recursively scans Python files and reports classes, methods, imports, external dependencies, and statically observed call targets with class/method ownership. |
 | `POST` | `/api/v1/audit/` | Audits a Python project against the architectural rules retrieved from Qdrant and evaluated with Ollama. |
 
 The AST endpoint accepts a JSON body containing `directory_path`. It returns
@@ -199,10 +233,30 @@ Interactive API documentation is available at `http://localhost:8000/docs`.
 
 ### Core service
 
+The Core API uses local accounts and stateless JWT bearer tokens. Accounts are
+created by an administrator; public registration is disabled. Login is at
+`POST /api/v1/auth/login` and returns a token valid for 15 minutes. Send it as
+`Authorization: Bearer <token>` on protected requests. The initial admin is
+seeded only when both `AS_SENTINEL_BOOTSTRAP_ADMIN_USERNAME` and
+`AS_SENTINEL_BOOTSTRAP_ADMIN_PASSWORD` are set. Administrators create further
+accounts with `POST /api/v1/admin/users`.
+The web app keeps the access token in memory only, so a page reload requires
+signing in again.
+
+Project roles are `OWNER`, `EDITOR`, and `VIEWER`. Owners can delete projects
+and manage members; editors can update settings and run audits; viewers can
+read project data and audit history. Administrators can access all projects.
+Existing projects upgraded by Flyway have no memberships and remain accessible
+to administrators until they grant users access through the project members
+API. Repository credentials are not yet supported; do not put credentials in
+repository URLs.
+
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/api/v1/health` | Returns the core service health status. |
-| `POST` | `/api/v1/audits` | Audits a project directory through the AI engine. |
+| `POST` | `/api/v1/auth/login` | Authenticates a local account and returns a short-lived JWT. |
+| `POST` | `/api/v1/admin/users` | Creates a local user (administrator only). |
+| `POST` | `/api/v1/audits` | Audits a directory through the AI engine (administrator only). |
 | `POST` | `/api/v1/projects` | Creates project metadata in PostgreSQL. |
 | `GET` | `/api/v1/projects` | Lists projects stored in PostgreSQL. |
 | `GET` | `/api/v1/projects/{id}` | Retrieves a project by ID. |
@@ -219,6 +273,9 @@ Interactive API documentation is available at `http://localhost:8000/docs`.
 | `DELETE` | `/api/v1/projects/{id}/scan-config` | Deletes a project's scan settings. |
 | `DELETE` | `/api/v1/projects/{id}/repository-source` | Deletes a project's repository source. |
 | `POST` | `/api/v1/projects/{id}/audits/configured` | Synchronizes the repository, then runs and persists an audit using the saved scan config. |
+| `GET` | `/api/v1/projects/{id}/members` | Lists project members and roles. |
+| `POST` | `/api/v1/projects/{id}/members` | Adds a member with a project role. |
+| `DELETE` | `/api/v1/projects/{id}/members/{username}` | Removes a non-owner project member. |
 
 The core service uses its HTTP client to consume the AI rules API. The base URL
 defaults to `http://localhost:8000` and can be overridden with the
@@ -249,6 +306,18 @@ validation and unit-level tests, use `pytest -m "not integration"`.
 
 The AST parser and API tests run without Qdrant. Integration tests require the
 infrastructure from the Quickstart to be running.
+
+The opt-in AI evaluation runs four fixed architecture cases against the local
+Ollama model. It builds an isolated in-memory Qdrant collection from ADR
+decisions and does not modify the running Qdrant database. From PowerShell,
+run it with:
+
+```powershell
+$env:RUN_AI_EVALUATIONS = "1"
+python -m pytest -m ai_evaluation -v
+```
+
+The configured embedding model and Ollama model must be available locally.
 
 Run the core service tests from `as-sentinel-core`:
 
