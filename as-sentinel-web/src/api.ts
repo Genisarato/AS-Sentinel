@@ -35,8 +35,10 @@ export interface AuditRun {
 export interface AuditReport {
   directoryPath: string
   totalFilesScanned: number
+  totalFilesFailed: number
   totalViolations: number
   projectCompliant: boolean
+  complete: boolean
   findings: AuditFinding[]
 }
 

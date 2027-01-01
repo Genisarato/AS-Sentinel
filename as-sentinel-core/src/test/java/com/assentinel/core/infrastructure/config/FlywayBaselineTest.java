@@ -21,6 +21,15 @@ class FlywayBaselineTest {
             statement.execute("CREATE TABLE existing_data (payload VARCHAR(40) NOT NULL)");
             statement.execute("INSERT INTO existing_data (payload) VALUES ('preserve-me')");
             statement.execute("CREATE TABLE projects (id UUID PRIMARY KEY)");
+            statement.execute("""
+                    CREATE TABLE audit_runs (
+                        id UUID PRIMARY KEY,
+                        directory_path VARCHAR(255) NOT NULL,
+                        total_files_scanned INTEGER NOT NULL,
+                        total_violations INTEGER NOT NULL,
+                        project_compliant BOOLEAN NOT NULL
+                    )
+                    """);
         }
 
         Flyway flyway = Flyway.configure()
@@ -38,13 +47,11 @@ class FlywayBaselineTest {
                 assertThat(existingRows.next()).isTrue();
                  assertThat(existingRows.getString("payload")).isEqualTo("preserve-me");
             }
-            try (var initialMigrationTable = statement.executeQuery(
-                    "SELECT COUNT(*) FROM information_schema.tables "
-                            + "WHERE LOWER(table_name) = 'audit_runs'")) {
-                assertThat(initialMigrationTable.next()).isTrue();
-                assertThat(initialMigrationTable.getInt(1)).isZero();
+            try (var migrationColumns = statement.executeQuery(
+                    "SELECT total_files_failed, is_complete FROM audit_runs")) {
+                assertThat(migrationColumns.getMetaData().getColumnCount()).isEqualTo(2);
             }
         }
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("3");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("4");
     }
 }

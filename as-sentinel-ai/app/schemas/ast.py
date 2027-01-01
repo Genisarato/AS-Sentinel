@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 class ImportItem(BaseModel):
     module: str
     names: list[str]
+    aliases: list[str | None] = Field(default_factory=list)
     lineno: int
     level: int
     is_relative: bool

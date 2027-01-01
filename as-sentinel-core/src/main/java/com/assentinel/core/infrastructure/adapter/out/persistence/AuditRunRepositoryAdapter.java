@@ -38,8 +38,10 @@ public class AuditRunRepositoryAdapter implements AuditRunRepositoryPort {
                 auditRun.createdAt(),
                 report.directoryPath(),
                 report.totalFilesScanned(),
+                report.totalFilesFailed(),
                 report.totalViolations(),
-                report.projectCompliant());
+                report.projectCompliant(),
+                report.complete());
 
         for (Finding finding : report.findings()) {
             FindingEntity findingEntity = new FindingEntity(
@@ -92,7 +94,9 @@ public class AuditRunRepositoryAdapter implements AuditRunRepositoryPort {
                 entity.getTotalFilesScanned(),
                 entity.getTotalViolations(),
                 entity.isProjectCompliant(),
-                findings);
+                findings,
+                entity.getTotalFilesFailed(),
+                entity.isComplete());
 
         return new AuditRun(
                 entity.getId(),

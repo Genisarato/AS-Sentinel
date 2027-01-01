@@ -42,8 +42,20 @@ class AiRulesClientTest {
                         {
                           "directory_path": "/workspace/project",
                           "total_files_scanned": 1,
-                          "total_violations": 1,
+                          "total_files_failed": 1,
+                          "total_violations": 2,
                           "is_project_compliant": false,
+                          "is_complete": false,
+                          "project_violations": [{
+                            "rule_id": "ADR-0010",
+                            "severity": "error",
+                            "reason": "Duplicate vector client construction",
+                            "suggestion": "Use the shared vector store"
+                          }],
+                          "errors": [{
+                            "file_path": "broken.py",
+                            "message": "SyntaxError: invalid syntax"
+                          }],
                           "results": [{
                             "file_path": "src/main/Main.java",
                             "is_compliant": false,
@@ -61,8 +73,14 @@ class AiRulesClientTest {
                 new AuditRequest("/workspace/project"));
 
         assertThat(response.directoryPath()).isEqualTo("/workspace/project");
-        assertThat(response.totalViolations()).isEqualTo(1);
+        assertThat(response.totalFilesFailed()).isOne();
+        assertThat(response.complete()).isFalse();
+        assertThat(response.totalViolations()).isEqualTo(2);
         assertThat(response.projectCompliant()).isFalse();
+        assertThat(response.findings()).extracting("filePath")
+                .containsExactly("src/main/Main.java", "broken.py", "[project]");
+        assertThat(response.findings().get(1).violations().getFirst().ruleId())
+                .isEqualTo("ANALYSIS_ERROR");
         server.verify();
     }
 

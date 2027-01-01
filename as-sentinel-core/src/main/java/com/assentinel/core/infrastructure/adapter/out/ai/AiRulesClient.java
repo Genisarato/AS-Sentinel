@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClient;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Component
@@ -68,7 +69,7 @@ public class AiRulesClient implements ArchitectureRulesPort {
                         .body(ProjectAuditResponse.class), "project audit"),
                 "project audit");
 
-        List<Finding> findings = response.results().stream()
+        List<Finding> findings = new ArrayList<>(response.results().stream()
                 .map(file -> new Finding(
                         file.filePath(),
                         file.compliant(),
@@ -79,14 +80,39 @@ public class AiRulesClient implements ArchitectureRulesPort {
                                         violation.reason(),
                                         violation.suggestion()))
                                 .toList()))
-                .toList();
+                .toList());
+
+        for (var error : response.errors()) {
+            findings.add(new Finding(
+                    error.filePath(),
+                    false,
+                    List.of(new RuleViolation(
+                            "ANALYSIS_ERROR",
+                            "error",
+                            error.message(),
+                            "Fix the Python syntax or file-access error, then rerun the audit."))));
+        }
+        if (!response.projectViolations().isEmpty()) {
+            findings.add(new Finding(
+                    "[project]",
+                    false,
+                    response.projectViolations().stream()
+                            .map(violation -> new RuleViolation(
+                                    violation.ruleId(),
+                                    violation.severity(),
+                                    violation.reason(),
+                                    violation.suggestion()))
+                            .toList()));
+        }
 
         return new AuditReport(
                 response.directoryPath(),
                 response.totalFilesScanned(),
                 response.totalViolations(),
                 response.projectCompliant(),
-                findings);
+                findings,
+                response.totalFilesFailed(),
+                response.complete());
     }
 
     private static <T> T responseOrThrow(T response, String operation) {

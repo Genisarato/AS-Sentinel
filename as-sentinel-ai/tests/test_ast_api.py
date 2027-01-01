@@ -33,6 +33,7 @@ def test_scan_structure_returns_complete_file_summary(tmp_path):
                     {
                         "module": "fastapi",
                         "names": ["APIRouter"],
+                        "aliases": [None],
                         "lineno": 1,
                         "level": 0,
                         "is_relative": False,
@@ -40,6 +41,7 @@ def test_scan_structure_returns_complete_file_summary(tmp_path):
                     {
                         "module": "requests",
                         "names": ["requests"],
+                        "aliases": [None],
                         "lineno": 2,
                         "level": 0,
                         "is_relative": False,

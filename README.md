@@ -221,13 +221,16 @@ the host.
 | `GET` | `/api/v1/rules/health/qdrant` | Checks the Qdrant connection and lists existing collections. |
 | `POST` | `/api/v1/rules/init-collection` | Creates the default architecture-rules collection if it does not exist. |
 | `POST` | `/api/v1/ast/structure` | Recursively scans Python files and reports classes, methods, imports, external dependencies, and statically observed call targets with class/method ownership. |
-| `POST` | `/api/v1/audit/` | Audits a Python project against the architectural rules retrieved from Qdrant and evaluated with Ollama. |
+| `POST` | `/api/v1/audit/` | Audits Python files against locally retrieved rules, applies deterministic project-level checks, and reports analysis errors. |
 
 The AST endpoint accepts a JSON body containing `directory_path`. It returns
 one result per Python file, including a per-file error when syntax or file
 access problems prevent parsing. The scanner ignores common generated or
 environment directories such as `.venv`, `__pycache__`, `.git`, `build`, and
 `dist`; it does not execute repository code.
+The audit endpoint reports successfully scanned and failed files separately,
+includes file-analysis errors in saved findings, and marks incomplete audits as
+non-compliant rather than treating them as clean.
 
 Interactive API documentation is available at `http://localhost:8000/docs`.
 
@@ -307,17 +310,20 @@ validation and unit-level tests, use `pytest -m "not integration"`.
 The AST parser and API tests run without Qdrant. Integration tests require the
 infrastructure from the Quickstart to be running.
 
-The opt-in AI evaluation runs four fixed architecture cases against the local
-Ollama model. It builds an isolated in-memory Qdrant collection from ADR
-decisions and does not modify the running Qdrant database. From PowerShell,
-run it with:
+The deterministic ADR-0010 quality gate runs six labeled cases in the regular
+test suite. It requires at least 95% precision and recall, no more than 5%
+false positives, and evidence with a file and line for every finding. The
+opt-in evaluation runs the project-level checker against four fixed cases and
+measures retrieval recall across the three cases where ADR-0010 is applicable;
+the retrieval threshold is at least 95%. It builds an isolated in-memory
+Qdrant collection and does not modify the running Qdrant database or call
+Ollama. The configured embedding model must be available locally. From
+PowerShell, run it with:
 
 ```powershell
 $env:RUN_AI_EVALUATIONS = "1"
 python -m pytest -m ai_evaluation -v
 ```
-
-The configured embedding model and Ollama model must be available locally.
 
 Run the core service tests from `as-sentinel-core`:
 

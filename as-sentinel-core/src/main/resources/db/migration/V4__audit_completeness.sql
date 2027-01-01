@@ -1,0 +1,5 @@
+ALTER TABLE audit_runs
+    ADD COLUMN total_files_failed INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE audit_runs
+    ADD COLUMN is_complete BOOLEAN NOT NULL DEFAULT TRUE;

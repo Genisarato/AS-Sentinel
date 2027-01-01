@@ -55,7 +55,9 @@ class AuditRunRepositoryAdapterTest {
                                         "ADR-0002",
                                         "error",
                                         "Wrong package",
-                                        "Move it to the domain package"))))));
+                                        "Move it to the domain package")))),
+                        1,
+                        false));
 
         AuditRun saved = auditRunRepository.save(auditRun);
 
@@ -71,5 +73,7 @@ class AuditRunRepositoryAdapterTest {
         assertThat(reloaded.getFirst().report().findings().getFirst().violations())
                 .extracting(RuleViolation::suggestion)
                 .containsExactly("Move it to the domain package");
+        assertThat(reloaded.getFirst().report().totalFilesFailed()).isOne();
+        assertThat(reloaded.getFirst().report().complete()).isFalse();
     }
 }

@@ -22,10 +22,13 @@ implementation. The central store itself may construct `QdrantClient` and
 `SentenceTransformer`; API endpoints and ingestion scripts should use the
 shared store rather than constructing those dependencies directly.
 
-Single-file AST audits can flag direct client or embedder construction in a
-consumer file, but cannot prove repository-wide reuse or configuration
-consistency from one file. Missing evidence of those cross-file properties is
-not, by itself, an architectural violation.
+Single-file AST audits cannot prove repository-wide reuse or configuration
+consistency. ADR-0010 is therefore checked at project scope with deterministic
+AST evidence: direct `QdrantClient` or `SentenceTransformer` construction is
+allowed only in the shared vector-store implementation, and is not inferred
+from an individual consumer file. The first deterministic check recognizes
+explicit imported constructor calls; dynamic factories and reflection are not
+proof of compliance.
 
 CPU and GPU dependency variants are maintained separately, while both use the
 same embedding model and vector dimensions.

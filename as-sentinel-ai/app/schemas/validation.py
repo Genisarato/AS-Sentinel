@@ -14,6 +14,12 @@ class FileValidationResult(BaseModel):
     is_compliant: bool = Field(..., description="True si no hi ha cap violació d'arquitectura, False en cas contrari")
     violations: List[RuleViolation] = Field(default_factory=list)
 
+
+class FileAnalysisError(BaseModel):
+    file_path: str
+    message: str
+
+
 class ProjectAuditRequest(BaseModel):
     directory_path: str = Field(..., description="Ruta del projecte a auditar")
     top_k_rules: int = Field(default=3, ge=1, le=10)
@@ -37,6 +43,10 @@ class ProjectAuditRequest(BaseModel):
 class ProjectAuditResponse(BaseModel):
     directory_path: str
     total_files_scanned: int
+    total_files_failed: int
     total_violations: int
     is_project_compliant: bool
+    is_complete: bool
+    project_violations: List[RuleViolation] = Field(default_factory=list)
+    errors: List[FileAnalysisError] = Field(default_factory=list)
     results: List[FileValidationResult]

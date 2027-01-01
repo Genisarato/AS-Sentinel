@@ -37,6 +37,7 @@ class ImportMetadata:
 
     module: str
     names: tuple[str, ...]
+    aliases: tuple[str | None, ...]
     lineno: int
     level: int
 
@@ -113,6 +114,7 @@ class CodeASTParser:
                 {
                     "module": imported.module,
                     "names": list(imported.names),
+                    "aliases": list(imported.aliases),
                     "lineno": imported.lineno,
                     "level": imported.level,
                     "is_relative": imported.is_relative,
@@ -173,6 +175,7 @@ class _ArchitectureVisitor(ast.NodeVisitor):
                 ImportMetadata(
                     module=alias.name,
                     names=(alias.asname or alias.name.split(".")[0],),
+                    aliases=(alias.asname,),
                     lineno=node.lineno,
                     level=0,
                 )
@@ -184,6 +187,7 @@ class _ArchitectureVisitor(ast.NodeVisitor):
             ImportMetadata(
                 module=module,
                 names=tuple(alias.name for alias in node.names),
+                aliases=tuple(alias.asname for alias in node.names),
                 lineno=node.lineno,
                 level=node.level,
             )

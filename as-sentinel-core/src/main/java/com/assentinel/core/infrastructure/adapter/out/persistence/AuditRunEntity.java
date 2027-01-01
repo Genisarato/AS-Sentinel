@@ -36,11 +36,17 @@ public class AuditRunEntity {
     @Column(name = "total_files_scanned", nullable = false)
     private int totalFilesScanned;
 
+    @Column(name = "total_files_failed", nullable = false)
+    private int totalFilesFailed;
+
     @Column(name = "total_violations", nullable = false)
     private int totalViolations;
 
     @Column(name = "project_compliant", nullable = false)
     private boolean projectCompliant;
+
+    @Column(name = "is_complete", nullable = false)
+    private boolean complete;
 
     @OneToMany(mappedBy = "auditRun", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<FindingEntity> findings = new HashSet<>();
@@ -54,16 +60,41 @@ public class AuditRunEntity {
         Instant createdAt,
         String directoryPath,
         int totalFilesScanned,
+        int totalFilesFailed,
         int totalViolations,
-        boolean projectCompliant
+        boolean projectCompliant,
+        boolean complete
     ) {
         this.id = id;
         this.project = project;
         this.createdAt = createdAt;
         this.directoryPath = directoryPath;
         this.totalFilesScanned = totalFilesScanned;
+        this.totalFilesFailed = totalFilesFailed;
         this.totalViolations = totalViolations;
         this.projectCompliant = projectCompliant;
+        this.complete = complete;
+    }
+
+    public AuditRunEntity(
+        UUID id,
+        ProjectEntity project,
+        Instant createdAt,
+        String directoryPath,
+        int totalFilesScanned,
+        int totalViolations,
+        boolean projectCompliant
+    ) {
+        this(
+            id,
+            project,
+            createdAt,
+            directoryPath,
+            totalFilesScanned,
+            0,
+            totalViolations,
+            projectCompliant,
+            true);
     }
 
     public void addFinding(FindingEntity finding) {
@@ -91,12 +122,20 @@ public class AuditRunEntity {
         return totalFilesScanned;
     }
 
+    public int getTotalFilesFailed() {
+        return totalFilesFailed;
+    }
+
     public int getTotalViolations() {
         return totalViolations;
     }
 
     public boolean isProjectCompliant() {
         return projectCompliant;
+    }
+
+    public boolean isComplete() {
+        return complete;
     }
 
     public Set<FindingEntity> getFindings() {

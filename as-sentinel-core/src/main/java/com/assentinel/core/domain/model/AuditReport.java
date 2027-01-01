@@ -7,5 +7,24 @@ public record AuditReport(
     int totalFilesScanned,
     int totalViolations,
     boolean projectCompliant,
-    List<Finding> findings
-) {}
+    List<Finding> findings,
+    int totalFilesFailed,
+    boolean complete
+) {
+    public AuditReport(
+        String directoryPath,
+        int totalFilesScanned,
+        int totalViolations,
+        boolean projectCompliant,
+        List<Finding> findings
+    ) {
+        this(
+            directoryPath,
+            totalFilesScanned,
+            totalViolations,
+            projectCompliant,
+            findings,
+            0,
+            true);
+    }
+}

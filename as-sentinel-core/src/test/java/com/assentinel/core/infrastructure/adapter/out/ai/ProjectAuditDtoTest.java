@@ -17,8 +17,20 @@ class ProjectAuditDtoTest {
                 {
                   "directory_path": "/workspace/project",
                   "total_files_scanned": 1,
+                  "total_files_failed": 1,
                   "total_violations": 1,
                   "is_project_compliant": false,
+                  "is_complete": false,
+                  "project_violations": [{
+                    "rule_id": "ADR-0010",
+                    "severity": "error",
+                    "reason": "Duplicate vector client construction",
+                    "suggestion": "Use the shared vector store"
+                  }],
+                  "errors": [{
+                    "file_path": "broken.py",
+                    "message": "SyntaxError: invalid syntax"
+                  }],
                   "results": [{
                     "file_path": "src/main/Main.java",
                     "is_compliant": false,
@@ -34,7 +46,11 @@ class ProjectAuditDtoTest {
 
         assertThat(response.directoryPath()).isEqualTo("/workspace/project");
         assertThat(response.totalFilesScanned()).isOne();
+        assertThat(response.totalFilesFailed()).isOne();
         assertThat(response.projectCompliant()).isFalse();
+        assertThat(response.complete()).isFalse();
+        assertThat(response.projectViolations()).hasSize(1);
+        assertThat(response.errors().getFirst().filePath()).isEqualTo("broken.py");
         assertThat(response.results()).hasSize(1);
         assertThat(response.results().getFirst().filePath()).isEqualTo("src/main/Main.java");
         assertThat(response.results().getFirst().violations().getFirst().ruleId())

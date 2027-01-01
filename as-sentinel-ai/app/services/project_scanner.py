@@ -41,8 +41,16 @@ class ProjectScanner:
         ]
 
     def scan(self) -> List[Dict[str, Any]]:
-        results = []
-        for root, dirs, files in os.walk(self.root_dir):
+        results: List[Dict[str, Any]] = []
+
+        def report_walk_error(error: OSError) -> None:
+            error_path = error.filename or self.root_dir
+            results.append({
+                "file_path": os.path.relpath(error_path, self.root_dir),
+                "error": str(error),
+            })
+
+        for root, dirs, files in os.walk(self.root_dir, onerror=report_walk_error):
             relative_root = os.path.relpath(root, self.root_dir)
             dirs[:] = [
                 directory
@@ -70,7 +78,7 @@ class ProjectScanner:
 
                     parser = CodeASTParser(code_content, file_path=rel_path)
                     results.append(parser.get_summary())
-                except Exception as error:
+                except (OSError, UnicodeError, SyntaxError) as error:
                     results.append({
                         "file_path": rel_path,
                         "error": str(error),

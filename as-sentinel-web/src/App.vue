@@ -284,7 +284,9 @@ async function runAudit(): Promise<void> {
     const audit = await runConfiguredAudit(selectedProject.value.id)
     auditRuns.value = sortAudits([audit, ...auditRuns.value.filter(({ id }) => id !== audit.id)])
     selectedAudit.value = audit
-    auditMessage.value = 'Audit completed and saved to history.'
+    auditMessage.value = audit.report.complete
+      ? 'Audit completed and saved to history.'
+      : 'Audit saved, but some files could not be analyzed.'
   } catch (error) {
     auditError.value = messageFromError(error)
   } finally {
@@ -674,12 +676,16 @@ function formatDate(value: string): string {
                   >
                     <span class="history-entry-top">
                       <strong>{{ formatDate(audit.createdAt) }}</strong>
-                      <span class="status-pill" :class="audit.report.projectCompliant ? 'status-cloned' : 'status-error'">
-                        {{ audit.report.projectCompliant ? 'Compliant' : 'Findings' }}
+                      <span
+                        class="status-pill"
+                        :class="audit.report.complete && audit.report.projectCompliant ? 'status-cloned' : 'status-error'"
+                      >
+                        {{ !audit.report.complete ? 'Incomplete' : audit.report.projectCompliant ? 'Compliant' : 'Findings' }}
                       </span>
                     </span>
                     <span class="history-entry-summary">
                       {{ audit.report.totalFilesScanned }} files ·
+                      {{ audit.report.totalFilesFailed }} failed ·
                       {{ audit.report.totalViolations }} violations
                     </span>
                   </button>
@@ -696,9 +702,9 @@ function formatDate(value: string): string {
                 <span
                   v-if="selectedAudit"
                   class="status-pill"
-                  :class="selectedAudit.report.projectCompliant ? 'status-cloned' : 'status-error'"
+                  :class="selectedAudit.report.complete && selectedAudit.report.projectCompliant ? 'status-cloned' : 'status-error'"
                 >
-                  {{ selectedAudit.report.projectCompliant ? 'Compliant' : 'Findings' }}
+                  {{ !selectedAudit.report.complete ? 'Incomplete' : selectedAudit.report.projectCompliant ? 'Compliant' : 'Findings' }}
                 </span>
               </div>
 
@@ -720,16 +726,23 @@ function formatDate(value: string): string {
                     <strong>{{ selectedAudit.report.totalFilesScanned }}</strong>
                   </div>
                   <div>
+                    <span>Files failed</span>
+                    <strong>{{ selectedAudit.report.totalFilesFailed }}</strong>
+                  </div>
+                  <div>
                     <span>Violations</span>
                     <strong>{{ selectedAudit.report.totalViolations }}</strong>
                   </div>
                   <div class="report-date">
-                    <span>Completed</span>
+                    <span>Finished</span>
                     <strong>{{ formatDate(selectedAudit.createdAt) }}</strong>
                   </div>
                 </div>
                 <p class="form-hint report-directory">
                   Scanned: <code>{{ selectedAudit.report.directoryPath }}</code>
+                </p>
+                <p v-if="!selectedAudit.report.complete" class="form-error" role="alert">
+                  This audit is incomplete. Review the analysis errors below and rerun after fixing them.
                 </p>
                 <div v-if="selectedAudit.report.findings.length === 0" class="compliant-message">
                   No findings were reported for this run.
@@ -741,8 +754,14 @@ function formatDate(value: string): string {
                     class="finding-item"
                   >
                     <div class="finding-heading">
-                      <code>{{ finding.filePath }}</code>
-                      <span>{{ finding.compliant ? 'Compliant' : `${finding.violations.length} findings` }}</span>
+                      <code>{{ finding.filePath === '[project]' ? 'Project-wide checks' : finding.filePath }}</code>
+                      <span>
+                        {{ finding.violations.some(({ ruleId }) => ruleId === 'ANALYSIS_ERROR')
+                          ? 'Could not analyze'
+                          : finding.compliant
+                            ? 'Compliant'
+                            : `${finding.violations.length} findings` }}
+                      </span>
                     </div>
                     <ul v-if="finding.violations.length" class="violation-list">
                       <li v-for="(violation, index) in finding.violations" :key="`${violation.ruleId}-${index}`">

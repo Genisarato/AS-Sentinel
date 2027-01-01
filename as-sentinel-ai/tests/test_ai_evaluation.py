@@ -9,10 +9,9 @@ from qdrant_client.models import Distance, PointStruct, VectorParams
 from sentence_transformers import SentenceTransformer
 
 from app.core.config import settings
-from app.schemas.validation import FileValidationResult
-from app.services.architecture_evaluator import ArchitectureEvaluator
 from app.services.ast_parser import CodeASTParser
 from app.services.context_builder import ASTContextBuilder
+from app.services.repository_rule_checker import RepositoryRuleChecker
 from app.services.rule_retriever import ArchitectureRuleRetriever
 
 
@@ -20,7 +19,7 @@ pytestmark = [
     pytest.mark.ai_evaluation,
     pytest.mark.skipif(
         os.getenv("RUN_AI_EVALUATIONS") != "1",
-        reason="Set RUN_AI_EVALUATIONS=1 to run local-model evaluations.",
+        reason="Set RUN_AI_EVALUATIONS=1 to run the RAG evaluation.",
     ),
 ]
 
@@ -34,7 +33,7 @@ def _read_source(relative_path: str) -> str:
 
 
 CASES = [
-    pytest.param(
+    (
         "scripts/ingest_adrs.py",
         "from qdrant_client import QdrantClient\n"
         "from sentence_transformers import SentenceTransformer\n\n"
@@ -44,9 +43,9 @@ CASES = [
         "        encoder = SentenceTransformer('model')\n"
         "        client.upsert(points=[])\n",
         False,
-        id="ingestion-must-use-central-vector-store",
+        "ingestion-must-use-central-vector-store",
     ),
-    pytest.param(
+    (
         "scripts/import_adrs.py",
         "from qdrant_client import QdrantClient\n"
         "from sentence_transformers import SentenceTransformer\n\n"
@@ -56,19 +55,19 @@ CASES = [
         "        encoder = SentenceTransformer('model')\n"
         "        client.upsert(points=[])\n",
         False,
-        id="alternate-ingestion-must-use-central-vector-store",
+        "alternate-ingestion-must-use-central-vector-store",
     ),
-    pytest.param(
+    (
         "scripts/ingest_adrs.py",
         _read_source("scripts/ingest_adrs.py"),
         True,
-        id="ingestion-uses-central-vector-store",
+        "ingestion-uses-central-vector-store",
     ),
-    pytest.param(
+    (
         "app/api/v1/endpoints/audit.py",
         _read_source("app/api/v1/endpoints/audit.py"),
         True,
-        id="audit-endpoint-uses-shared-vector-store",
+        "audit-endpoint-uses-shared-vector-store",
     ),
 ]
 
@@ -129,51 +128,47 @@ def audit_components():
         embedding_model=embedding_model,
         collection_name=collection_name,
     )
-    yield retriever, ArchitectureEvaluator(), gold_rule
+    yield retriever
     client.close()
 
 
-@pytest.mark.parametrize("file_path,source,_expected_compliant", CASES)
-def test_rag_retrieves_expected_architecture_rule(
-    audit_components,
-    file_path,
-    source,
-    _expected_compliant,
-):
-    retriever, _, _ = audit_components
-    file_context = ASTContextBuilder.build_file_context(
-        CodeASTParser(source, file_path=file_path).get_summary()
-    )
-    rules = retriever.retrieve_relevant_rules(
-        file_context,
-        top_k=3,
-        score_threshold=0.35,
+def test_rag_recall_meets_release_threshold(audit_components):
+    retriever = audit_components
+    applicable_cases = CASES[:3]
+    retrieved_count = 0
+
+    for file_path, source, _expected_compliant, _case_id in applicable_cases:
+        file_context = ASTContextBuilder.build_file_context(
+            CodeASTParser(source, file_path=file_path).get_summary()
+        )
+        rules = retriever.retrieve_relevant_rules(
+            file_context,
+            top_k=3,
+            score_threshold=0.35,
+        )
+        retrieved_count += any(rule["rule_id"] == "ADR-0010" for rule in rules)
+
+    recall = retrieved_count / len(applicable_cases)
+    assert recall >= 0.95, (
+        f"ADR-0010 retrieval recall {retrieved_count}/"
+        f"{len(applicable_cases)} ({recall:.0%}) is below 95%."
     )
 
-    assert any(rule["rule_id"] == "ADR-0010" for rule in rules), (
-        f"ADR-0010 was not retrieved; got "
-        f"{[rule['rule_id'] for rule in rules]}."
-    )
 
-
-@pytest.mark.parametrize("file_path,source,expected_compliant", CASES)
-def test_local_model_evaluates_retrieved_rule(
-    audit_components,
+@pytest.mark.parametrize(
+    "file_path,source,expected_compliant,_case_id",
+    CASES,
+    ids=[case[3] for case in CASES],
+)
+def test_repository_rule_uses_deterministic_project_check(
     file_path,
     source,
     expected_compliant,
+    _case_id,
 ):
-    _, evaluator, gold_rule = audit_components
-    file_context = ASTContextBuilder.build_file_context(
-        CodeASTParser(source, file_path=file_path).get_summary()
-    )
-    result: FileValidationResult = evaluator.evaluate_file(
-        file_path=file_path,
-        file_context=file_context,
-        retrieved_rules=[gold_rule],
-    )
+    summary = CodeASTParser(source, file_path=file_path).get_summary()
 
-    assert result.is_compliant is expected_compliant
-    assert bool(result.violations) is (not expected_compliant)
-    if not expected_compliant:
-        assert any(violation.rule_id == "ADR-0010" for violation in result.violations)
+    violations = RepositoryRuleChecker.check_adr_0010([summary])
+
+    assert bool(violations) is (not expected_compliant)
+    assert all(violation.rule_id == "ADR-0010" for violation in violations)

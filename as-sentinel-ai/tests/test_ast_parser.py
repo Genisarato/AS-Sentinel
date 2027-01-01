@@ -67,11 +67,14 @@ def test_parse_source_preserves_import_details_and_declaration_locations():
 
     assert metadata.imports[0].module == "os"
     assert metadata.imports[0].names == ("os",)
+    assert metadata.imports[0].aliases == (None,)
     assert metadata.imports[0].lineno == 1
     assert metadata.imports[1].module == "sys"
     assert metadata.imports[1].names == ("system",)
+    assert metadata.imports[1].aliases == ("system",)
     assert metadata.imports[2].module == "shared"
     assert metadata.imports[2].names == ("one", "two")
+    assert metadata.imports[2].aliases == (None, "alias")
     assert metadata.imports[2].level == 3
     assert metadata.imports[2].is_relative is True
 
@@ -117,6 +120,7 @@ def test_code_ast_parser_returns_scanner_compatible_summary():
             {
                 "module": "json",
                 "names": ["json"],
+                "aliases": [None],
                 "lineno": 1,
                 "level": 0,
                 "is_relative": False,

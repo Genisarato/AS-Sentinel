@@ -86,3 +86,18 @@ def test_project_scanner_reports_invalid_python_without_stopping(tmp_path):
     assert "error" in by_path["broken.py"]
     assert "broken.py" in by_path["broken.py"]["error"]
     assert by_path["valid.py"]["classes"][0]["name"] == "Valid"
+
+
+def test_project_scanner_reports_directory_walk_errors(tmp_path, monkeypatch):
+    inaccessible = tmp_path / "restricted"
+
+    def walk_with_error(root, onerror):
+        onerror(PermissionError(13, "access denied", str(inaccessible)))
+        return iter(())
+
+    monkeypatch.setattr("app.services.project_scanner.os.walk", walk_with_error)
+
+    results = ProjectScanner(str(tmp_path)).scan()
+
+    assert results[0]["file_path"] == "restricted"
+    assert "access denied" in results[0]["error"]
