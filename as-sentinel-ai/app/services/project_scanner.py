@@ -107,7 +107,6 @@ class ProjectScanner:
                 fnmatch.fnmatchcase(normalized_path, pattern)
                 or normalized_path == pattern
                 or normalized_path.startswith(f"{pattern.rstrip('/')}/")
-                or pattern.startswith(f"{normalized_path.rstrip('/')}/")
             ):
                 return True
 

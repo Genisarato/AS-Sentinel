@@ -67,6 +67,26 @@ def test_project_scanner_filters_extensions_and_exclusion_patterns(tmp_path):
     assert [result["file_path"] for result in results] == ["included.py"]
 
 
+def test_project_scanner_keeps_sibling_files_when_excluding_nested_directory(tmp_path):
+    excluded = tmp_path / "package" / "generated"
+    excluded.mkdir(parents=True)
+    (excluded / "generated.py").write_text(
+        "class Generated: pass",
+        encoding="utf-8",
+    )
+    sibling = tmp_path / "package" / "api.py"
+    sibling.write_text("class Api: pass", encoding="utf-8")
+
+    results = ProjectScanner(
+        str(tmp_path),
+        exclusions=[os.path.join("package", "generated")],
+    ).scan()
+
+    assert [result["file_path"] for result in results] == [
+        os.path.join("package", "api.py")
+    ]
+
+
 def test_project_scanner_rejects_unsupported_extensions(tmp_path):
     try:
         ProjectScanner(str(tmp_path), extensions=[".py", ".java"])

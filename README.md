@@ -231,6 +231,8 @@ environment directories such as `.venv`, `__pycache__`, `.git`, `build`, and
 The audit endpoint reports successfully scanned and failed files separately,
 includes file-analysis errors in saved findings, and marks incomplete audits as
 non-compliant rather than treating them as clean.
+Scan exclusions use repository-relative paths or path-component patterns;
+excluding a nested directory does not exclude its parent or sibling files.
 
 Interactive API documentation is available at `http://localhost:8000/docs`.
 
